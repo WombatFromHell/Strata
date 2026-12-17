@@ -71,6 +71,21 @@ Source setup does not make an unsupported model or backend compatible. Strata's 
   the packages and the update feed: [packaging/README.md](tools/packaging/README.md) and [packaging/UPDATES.md](tools/packaging/UPDATES.md).
 - AMD (HIP) build and validation: [docs/AMD_HIP.md](docs/AMD_HIP.md); multi-GPU: [docs/MULTI_GPU.md](docs/MULTI_GPU.md);
   Mac (Metal): [docs/MAC.md](docs/MAC.md).
+- On a Nix host, `nix build .#engines` (top-level `flake.nix`) compiles the HIP engine for `gfx1201` against
+  TheRock's ROCm 10.2 SDK, no `.venv` and no system ROCm; another card is `.override { gpuTargets = ["gfx1100"]; }`.
+  `nix build .#engines-q4-lite` compiles the same sources for the Qwen4-35B-A3B shape (`q4_lite`): an engine is
+  built for one geometry, so the Flash-Next binary refuses a Qwen4 GGUF (`strata --geometry` says which shape it is).
+  `nix build .#bundle` is one store path with both binaries, the Terminal and the tree beside them
+  (`bin/strata`, `bin/strata-qwen4`, `bin/strata-cli`, `src/terminal/…` with its profiles in `src/terminal/data`),
+  plus `interpreter`; that is what a server's `exe`, `STRATA_TOOLS` and `STRATA_PY` point at.
+
+  `nix develop` is the CUDA shell, and `nix fmt` formats and lints the Nix files (treefmt runs alejandra and
+  statix); `nix build .#checks.x86_64-linux.treefmt` checks them without writing.
+  `nix run .#vm-tuning` warns when the host is not tuned for paging the model in, the same check as
+  `terminal/tools/hip/vm-tuning.sh`; a build-time hook would check the build host, so it is not there.
+  `nix build .#src` gives the files beside the binary as a store path: `result/terminal/data/expert-profile.bin`,
+  the tuning tables in `result/terminal/tools/hip`, and the setup scripts in `result/tools`; it holds the repo
+  files only, no `.git`.
 - Tests: the Terminal and Control tests are in `terminal/tests/terminal` (`python -m pytest terminal/tests/terminal`). The app's UI
   tests run with `npm test` in `app/host`. Setup's own tests run without a GPU or downloads:
   `python tools/test_setup_<name>.py` (for example `terminal/tools/test_setup_amd.py`, `terminal/tools/test_setup_choices.py`).

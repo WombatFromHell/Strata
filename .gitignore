@@ -48,6 +48,8 @@ td.log
 /strata-*.log
 /terminal/build-strata.bat
 /build-strata.bat
+/terminal/qwen4_intake.json
+/qwen4_intake.json
 /terminal/build-strata-cuda12.bat
 /build-strata-cuda12.bat
 /terminal/build-cuda12/
@@ -127,3 +129,12 @@ node_modules/
 
 # scratch folder of local audit scripts (never committed)
 _tmp_audit/
+
+# nix build results (flake.nix)
+/result
+/nix-result*
+/tmp
+/.pi
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/

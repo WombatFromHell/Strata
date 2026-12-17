@@ -3,7 +3,7 @@
 
     python tools/qwen4_intake.py PATH [PATH ...]                 a folder, or one or more .gguf files (any shard of a set)
     python tools/qwen4_intake.py --hf REPO [--rev REV] [--dir D]  Hugging Face: HTTP range reads of each shard's header only
-    options: --out FILE   (the JSON report; default qwen4_intake.json)   --sha256 (local files: hash them, slow)
+    options: --out FILE   (the JSON report; default qwen4_intake.json beside the files)   --sha256 (local files: hash them, slow)
              --no-tokenizer-build   --quiet
 
 For each set of files (a split model is one set) it prints, and writes as JSON:
@@ -1249,13 +1249,21 @@ def render(report: dict) -> str:
     return "\n".join(out)
 
 
+def default_out(paths):
+    """The report beside the files it describes, so a run inside a checkout never writes to the checkout root."""
+    if not paths:
+        return pathlib.Path("qwen4_intake.json")
+    first = pathlib.Path(paths[0])
+    return (first if first.is_dir() else first.parent) / "qwen4_intake.json"
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("paths", nargs="*", help="folders or .gguf files")
     ap.add_argument("--hf", metavar="REPO", help="a Hugging Face repository (headers by HTTP range reads)")
     ap.add_argument("--rev", help="the revision for --hf (default main)")
     ap.add_argument("--dir", help="a folder inside the repository")
-    ap.add_argument("--out", default="qwen4_intake.json", help="the JSON report")
+    ap.add_argument("--out", default=None, help="the JSON report (default qwen4_intake.json beside the files)")
     ap.add_argument("--sha256", action="store_true", help="hash local files (slow)")
     ap.add_argument("--no-tokenizer-build", action="store_true")
     ap.add_argument("--threads", type=int, default=8)
@@ -1268,10 +1276,11 @@ def main(argv=None) -> int:
     t_read = time.time() - t0
     report = run(infos, build_tokenizer=not a.no_tokenizer_build)
     report["seconds"] = {"headers": round(t_read, 1), "total": round(time.time() - t0, 1)}
-    pathlib.Path(a.out).write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
+    out = pathlib.Path(a.out or default_out(a.paths))
+    out.write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
     if not a.quiet:
         print(render(report))
-        print("\nJSON: %s   (%.1f s, headers %.1f s)" % (a.out, report["seconds"]["total"], t_read))
+        print("\nJSON: %s   (%.1f s, headers %.1f s)" % (out, report["seconds"]["total"], t_read))
     return 0
 
 

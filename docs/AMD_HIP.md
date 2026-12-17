@@ -112,6 +112,20 @@ TheRock wheel index per family: `gfx110X-dgpu` (gfx1100, gfx1101), `gfx120X-all`
 `STRATA_ROCM_VERSION` and `STRATA_ROCM_INDEX` override them. The gfx1030 wheels are unvalidated; a system ROCm 7 is the
 tested path there.
 
+**On a Nix host.** `nix build .#engines` compiles the engine for `gfx1201` against TheRock's own ROCm 10.2 SDK: no
+`.venv`, no system ROCm, and no clone of ggml while it builds (it is vendored in `engine/third_party`).  The binary
+`./result/bin/strata` runs on its own.  For another card, override `gpuTargets` (the SDK is built for the same
+targets as the engine): `nix build --impure --expr '(builtins.getFlake (toString ./.)).packages.x86_64-linux.engines.override { gpuTargets = ["gfx1100"]; }'`.
+`nix build .#src` gives the files beside it as a store path: `result/terminal/data/expert-profile.bin`, the
+hipBLASLt tables under `result/terminal/tools/hip`, and the setup scripts under `result/tools`.
+`nix run .#vm-tuning` checks this host's paging settings and prints one warning when `vm.compaction_proactiveness`,
+`vm.watermark_boost_factor` and `vm.watermark_scale_factor` are not 0, 0 and 30: with paging on, the kernel can
+compact pages the engine is using and stall the GPU. It only warns; setting them is
+`sudo sysctl -w vm.compaction_proactiveness=0 vm.watermark_boost_factor=0 vm.watermark_scale_factor=30`.  The same
+check is `terminal/tools/hip/vm-tuning.sh`, which setup and any machine can run.
+`nix develop` is the CUDA shell as before.  The result holds no hipBLASLt tuning table; setup picks one from
+`tools/hip` the way the step above says.
+
 **Several cards.** Setup takes one card (the one with the most VRAM, or `--gpu N`) unless you name more.
 
 | Option | Effect |

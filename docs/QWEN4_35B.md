@@ -73,7 +73,8 @@ original shard 2 and is read with `--ple-gguf`.
 dense list as well, and every tensor it holds twice is refused as a duplicate.  `--ple-gguf` is **shard 2** (the
 file that holds `per_layer_token_embd.weight`), not shard 1.
 
-The expert profile is a uniform 40 x 256 ranking (the pack's table; `tools/make_profile.py --no-base --n-layer 40 --n-expert 256`).
+The expert profile is a uniform 40 x 256 ranking (the pack's table; `terminal/tools/make_profile.py --no-base --n-layer 40
+--n-expert 256`), which is what a start needs before it can keep experts resident.
 
 ## 4. Measured
 

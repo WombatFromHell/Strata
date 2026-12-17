@@ -573,6 +573,16 @@ class Output(unittest.TestCase):
         self.assertIn("DRAFT", s["draft_catalog_entry"]["_status"])
         self.assertIn("DRAFT", s["draft_setup_config"]["_status"])
 
+    def test_default_report_lands_beside_the_files(self):
+        d = pathlib.Path(_TMP.name) / "cli_default"
+        d.mkdir(exist_ok=True)
+        for p in files_for("q36_q8_0"):
+            (d / p.name).write_bytes(p.read_bytes())
+        self.assertEqual(Q.main([str(d), "--no-tokenizer-build", "--quiet"]), 0)
+        self.assertTrue((d / "qwen4_intake.json").exists())
+        for p in (ROOT / "qwen4_intake.json", ROOT.parent / "qwen4_intake.json"):
+            self.assertFalse(p.exists(), "a run inside a checkout must not write to it")
+
     def test_draft_entry_for_qwen36_has_the_catalog_numbers(self):
         r = analyse(files_for("q36_ud_q4_k_xl"))
         e = r["draft_catalog_entry"]
